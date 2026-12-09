@@ -3,9 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { CONSOLE_ROLES, type Role } from './api/types'
 import { homeFor, useAuth } from './auth/AuthContext'
 import Console from './layouts/Console'
-import ForgotPassword from './pages/auth/ForgotPassword'
-import Login from './pages/auth/Login'
-import { StudentHome, TeacherHome } from './pages/app/AppHomes'
+import EngineFrame from './engine/EngineFrame'
 import Account from './pages/console/Account'
 import MasterPage from './pages/console/MasterPage'
 import Reports from './pages/console/Reports'
@@ -36,8 +34,9 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-      <Route path="/forgot-password" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
+      {/* sign-in, teacher and student screens are the ALfA prototype itself (docs/08-teaching-engine.md) */}
+      <Route path="/login" element={<PublicOnly><EngineFrame mode="auth" /></PublicOnly>} />
+      <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
 
       <Route path="/console" element={<Guard roles={CONSOLE_ROLES}><Console /></Guard>}>
         <Route index element={<Navigate to="reports" replace />} />
@@ -47,9 +46,8 @@ export default function App() {
         <Route path="account" element={<Account />} />
       </Route>
 
-      <Route path="/teach" element={<Guard roles={['teacher']}><TeacherHome /></Guard>} />
-      <Route path="/teach/account" element={<Guard roles={['teacher']}><div className="apphome"><Account /></div></Guard>} />
-      <Route path="/learn" element={<Guard roles={['student']}><StudentHome /></Guard>} />
+      <Route path="/teach" element={<Guard roles={['teacher']}><EngineFrame mode="teacher" /></Guard>} />
+      <Route path="/learn" element={<Guard roles={['student']}><EngineFrame mode="student" /></Guard>} />
       <Route path="*" element={<Home />} />
     </Routes>
   )

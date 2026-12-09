@@ -124,7 +124,7 @@ export function Brand({ small, sub }: { small?: boolean; sub?: string }) {
 
 /** Soft moving colour blobs behind a screen (prototype .blobs7). */
 export function Blobs() {
-  return <div className="blobs" aria-hidden="true"><i /><i /><i /><i /></div>
+  return <div className="blobs" aria-hidden="true"><i /><i /><i /><i /><i /></div>
 }
 
 /** Tina-Toto speech bubble. */
