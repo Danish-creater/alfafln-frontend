@@ -20,7 +20,6 @@
     '.af7 .er{color:#c62828;font-size:18.7px;font-weight:700}.af7 .ok{color:#2e8b57;font-size:18.7px;font-weight:700}' +
     '.af7 .dbg{background:#fff8e9;border:1.5px solid #ecd9a8;border-radius:12px;padding:6px 12px;font-size:18.7px}' +
     '.alink9{background:none;border:0;color:#b8542b;font-weight:800;font-size:19px;text-decoration:underline;padding:4px 0;justify-self:start;cursor:pointer;font-family:inherit}' +
-    '#ctl button[data-out]{color:#b8542b;font-weight:800}' +
     'html.alfa-mode-student #scr #sh,html.alfa-mode-student [data-home],html.alfa-mode-student [data-sendh],html.alfa-mode-student [data-send],html.alfa-mode-student .snd{display:none!important}' +
     '.kp7{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:8px}' +
     '.kp7 button{display:grid;justify-items:center;gap:8px;padding:18px 10px;border-radius:20px;border:1.5px solid #ecdfca;background:rgba(255,255,255,.9);font:inherit;font-size:23px;font-weight:800;color:#2b2119;cursor:pointer;box-shadow:0 6px 18px rgba(120,70,30,.07)}' +
@@ -33,30 +32,22 @@
   function digits(v, n) { return String(v || '').replace(/\D/g, '').slice(0, n) }
 
   /* ---------- layout follows the screen: phone = mobile layout, PC = desktop layout ---------- */
-  // The prototype's Mobile/Desktop buttons were for screen-sharing demos; in the real app the width decides.
+  // Opens in the layout that fits the screen; the prototype's own Mobile/Desktop buttons
+  // (top right, as in the original) still switch it for this visit.
+  var PICK = null
   var autoMode = function () { return innerWidth < 900 ? 'mob' : 'desk' }
   var _applyMode = applyMode
-  applyMode = function () { MODE = autoMode(); _applyMode.apply(this, arguments) }
+  applyMode = function () { MODE = PICK || autoMode(); _applyMode.apply(this, arguments) }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#ctl [data-mode]')
+    if (b) PICK = b.dataset.mode
+  }, true)
   MODE = autoMode()
-  css.textContent += '#ctl [data-mode],#ctl [data-theme]{display:none!important}'
 
-  /* ---------- sign out in the prototype's control bar ---------- */
-  function addSignOut() {
-    var c = document.getElementById('ctl')
-    if (!c || c.querySelector('[data-out]') || EMODE === 'auth') return
-    var b = document.createElement('button')
-    b.dataset.out = '1'
-    b.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
-    b.onclick = function (e) { e.stopPropagation(); B.logout() }
-    c.appendChild(b)
-  }
   var _render = render
   render = function () {
     _render.apply(this, arguments)
-    addSignOut()
-    var o = document.querySelector('#ctl [data-out]')
-    if (o) o.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
-    // phones: the prototype hides the control bar, so Sign out also sits at the end of the Me tab
+    // the control bar stays exactly as in the original; Sign out lives at the end of the Me tab
     if (EMODE !== 'auth' && S.scr === 'me') {
       var host = document.querySelector('#scr .scr') || document.getElementById('scr')
       if (host && !host.querySelector('[data-out2]')) {
