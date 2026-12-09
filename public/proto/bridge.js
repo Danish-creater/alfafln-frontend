@@ -23,9 +23,11 @@
     return
   }
 
+  // device-only settings that must not follow the user to another device
+  var LOCAL_ONLY = { alfa2_mode: 1 }
   var mem = {}
   var st = B.state || {}
-  for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k) && st[k] != null) mem[k] = String(st[k])
+  for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k) && st[k] != null && !LOCAL_ONLY[k]) mem[k] = String(st[k])
 
   window.__ALFA_LS = {
     getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null },
@@ -33,6 +35,7 @@
       v = String(v)
       if (mem[k] === v) return
       mem[k] = v
+      if (LOCAL_ONLY[k]) return
       try { B.save(k, v) } catch (e) { /* the React side queues and retries */ }
     },
     removeItem: function (k) {

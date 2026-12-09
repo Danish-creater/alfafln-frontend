@@ -10,7 +10,7 @@
 ;(function () {
   var B = window.__ALFA
   if (!B) return
-  var MODE = B.mode || 'teacher'
+  var EMODE = B.mode || 'teacher' // sign-in / teacher / student (the prototype's own MODE is the layout)
 
   var css = document.createElement('style')
   css.textContent =
@@ -25,16 +25,25 @@
     '.kp7{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:8px}' +
     '.kp7 button{display:grid;justify-items:center;gap:8px;padding:18px 10px;border-radius:20px;border:1.5px solid #ecdfca;background:rgba(255,255,255,.9);font:inherit;font-size:23px;font-weight:800;color:#2b2119;cursor:pointer;box-shadow:0 6px 18px rgba(120,70,30,.07)}' +
     '.kp7 button i{font-style:normal;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;background:#fbe3a2;color:#8a3d1d;font-size:32px}' +
-    '.kp7 button:hover{border-color:#b8542b}'
+    '.kp7 button:hover{border-color:#b8542b}' +
+    'body.mob .login.wall7 .ws{background:#faf5ee;border-radius:26px 26px 0 0;padding-top:16px;box-shadow:0 -10px 30px rgba(120,70,30,.10)}'
   document.head.appendChild(css)
 
   function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) }
   function digits(v, n) { return String(v || '').replace(/\D/g, '').slice(0, n) }
 
+  /* ---------- layout follows the screen: phone = mobile layout, PC = desktop layout ---------- */
+  // The prototype's Mobile/Desktop buttons were for screen-sharing demos; in the real app the width decides.
+  var autoMode = function () { return innerWidth < 900 ? 'mob' : 'desk' }
+  var _applyMode = applyMode
+  applyMode = function () { MODE = autoMode(); _applyMode.apply(this, arguments) }
+  MODE = autoMode()
+  css.textContent += '#ctl [data-mode],#ctl [data-theme]{display:none!important}'
+
   /* ---------- sign out in the prototype's control bar ---------- */
   function addSignOut() {
     var c = document.getElementById('ctl')
-    if (!c || c.querySelector('[data-out]') || MODE === 'auth') return
+    if (!c || c.querySelector('[data-out]') || EMODE === 'auth') return
     var b = document.createElement('button')
     b.dataset.out = '1'
     b.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
@@ -47,11 +56,24 @@
     addSignOut()
     var o = document.querySelector('#ctl [data-out]')
     if (o) o.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
+    // phones: the prototype hides the control bar, so Sign out also sits at the end of the Me tab
+    if (EMODE !== 'auth' && S.scr === 'me') {
+      var host = document.querySelector('#scr .scr') || document.getElementById('scr')
+      if (host && !host.querySelector('[data-out2]')) {
+        var b2 = document.createElement('button')
+        b2.className = 'big ghost'
+        b2.dataset.out2 = '1'
+        b2.style.margin = '18px 0 8px'
+        b2.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
+        b2.onclick = function () { B.logout() }
+        host.appendChild(b2)
+      }
+    }
     try { B.onLang && B.onLang(LANG) } catch (e) { /* ignore */ }
   }
 
   /* ================= AUTH: real sign-in on the prototype's login wall ================= */
-  if (MODE === 'auth') {
+  if (EMODE === 'auth') {
     var A = { step: 'login', mobile: B.mobile || '', otp: '', msg: '', err: '', busy: false, dbg: '', wait: 0 }
     var timer = null
     function tick() {
@@ -149,7 +171,7 @@
   }
 
   /* ================= STUDENT: pick the child, then practice only ================= */
-  if (MODE === 'student') {
+  if (EMODE === 'student') {
     NAV.length = 0
     NAV.push(['games', 'game', 'अभ्यास', 'Practice'])
     var kids = B.children || []
