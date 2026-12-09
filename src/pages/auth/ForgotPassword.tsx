@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
-import { Input, Password } from '../../components/ui'
+import { Input, Password, TinaToto } from '../../components/ui'
 import AuthShell from './AuthShell'
 
 type Sent = { sent: boolean; expires_in: number; resend_after: number; debug_otp?: string }
@@ -66,14 +66,13 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell bubble={<TinaToto>{t('auth.forgot_lead')}</TinaToto>}>
       <h2>{t('auth.forgot_title')}</h2>
       {step === 1 ? (
         <form onSubmit={send} style={{ display: 'grid', gap: 14 }} noValidate>
-          <p className="lead">{t('auth.forgot_lead')}</p>
           <Input label={t('auth.mobile')} value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} inputMode="numeric" autoComplete="username" />
           {err && <div className="alert err" role="alert">{err}</div>}
-          <button className="btn block" disabled={busy || mobile.length !== 10}>{t('auth.send_otp')}</button>
+          <button className="btn block lg" disabled={busy || mobile.length !== 10}>{t('auth.send_otp')}</button>
         </form>
       ) : (
         <form onSubmit={reset} style={{ display: 'grid', gap: 14 }} noValidate>
@@ -83,7 +82,7 @@ export default function ForgotPassword() {
           <Password label={t('auth.new_password')} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" error={fields.password} hint={t('auth.min6')} />
           <Password label={t('auth.confirm_password')} value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" error={fields.password2} />
           {err && <div className="alert err" role="alert">{err}</div>}
-          <button className="btn block" disabled={busy || otp.length < 6 || !pw}>{t('auth.reset')}</button>
+          <button className="btn block lg" disabled={busy || otp.length < 6 || !pw}>{t('auth.reset')}</button>
           <button type="button" className="linkbtn" disabled={wait > 0 || busy} onClick={() => send()} style={{ justifySelf: 'start' }}>
             {wait > 0 ? t('auth.resend_in', { s: wait }) : t('auth.resend')}
           </button>

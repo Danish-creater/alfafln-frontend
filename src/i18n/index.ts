@@ -5,6 +5,7 @@ import { initReactI18next } from 'react-i18next'
 const en = {
   app: { name: 'ALfA FLN', tagline: 'Every child matters' },
   common: {
+    hello: 'Namaste, {{name}} ji',
     save: 'Save', cancel: 'Cancel', close: 'Close', edit: 'Edit', add: 'Add', delete: 'Delete', search: 'Search',
     loading: 'Loading…', none: 'Nothing here yet', retry: 'Try again', yes: 'Yes', no: 'No', all: 'All',
     active: 'Active', inactive: 'Inactive', status: 'Status', actions: 'Actions', back: 'Back', next: 'Next',
@@ -20,6 +21,7 @@ const en = {
     reset_done: 'Password changed. Sign in with the new password.', back_to_login: 'Back to sign in',
     mismatch: 'The two passwords do not match', min6: 'At least 6 characters', sign_out: 'Sign out',
     debug_otp: 'Test mode: OTP is {{otp}}',
+    bubble: 'Namaste! We are Tina and Toto. Sign in with your mobile number.',
   },
   nav: {
     dashboard: 'Reports', masters: 'Masters', users: 'Accounts', account: 'My account', states: 'States',
@@ -68,6 +70,7 @@ type Dict = typeof en
 const hi: Dict = {
   app: { name: 'ALfA FLN', tagline: 'हर बच्चा महत्वपूर्ण है' },
   common: {
+    hello: 'नमस्ते, {{name}} जी',
     save: 'सेव करें', cancel: 'रद्द करें', close: 'बंद करें', edit: 'बदलें', add: 'जोड़ें', delete: 'हटाएँ', search: 'खोजें',
     loading: 'लोड हो रहा है…', none: 'अभी कुछ नहीं है', retry: 'फिर कोशिश करें', yes: 'हाँ', no: 'नहीं', all: 'सभी',
     active: 'सक्रिय', inactive: 'निष्क्रिय', status: 'स्थिति', actions: 'काम', back: 'वापस', next: 'आगे',
@@ -83,6 +86,7 @@ const hi: Dict = {
     reset_done: 'पासवर्ड बदल गया। नए पासवर्ड से साइन इन करें।', back_to_login: 'साइन इन पर वापस',
     mismatch: 'दोनों पासवर्ड एक जैसे नहीं हैं', min6: 'कम से कम 6 अक्षर', sign_out: 'साइन आउट',
     debug_otp: 'टेस्ट मोड: OTP {{otp}} है',
+    bubble: 'नमस्ते! हम टीना-टोटो हैं। अपने मोबाइल नंबर से साइन इन करें।',
   },
   nav: {
     dashboard: 'रिपोर्ट', masters: 'मास्टर', users: 'खाते', account: 'मेरा खाता', states: 'राज्य',

@@ -112,6 +112,22 @@ export const useToast = () => useContext(ToastCtx)
 /* ---------- misc ---------- */
 export const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString('en-IN')
 
-export function Logo() {
-  return <img src="/favicon.svg" alt="" width={34} height={34} />
+/** The ALfA brand tile from the prototype (terracotta gradient square). */
+export function Brand({ small, sub }: { small?: boolean; sub?: string }) {
+  return (
+    <span className={`brand${small ? ' sm' : ''}`}>
+      <span className="tile" aria-hidden="true">ALfA</span>
+      <span><b>ALfA FLN</b>{sub && <small>{sub}</small>}</span>
+    </span>
+  )
+}
+
+/** Soft moving colour blobs behind a screen (prototype .blobs7). */
+export function Blobs() {
+  return <div className="blobs" aria-hidden="true"><i /><i /><i /><i /></div>
+}
+
+/** Tina-Toto speech bubble. */
+export function TinaToto({ children }: { children: ReactNode }) {
+  return <div className="tt"><img src="/img/n_tinatoto.webp" alt="Tina and Toto" /><div className="bub">{children}</div></div>
 }

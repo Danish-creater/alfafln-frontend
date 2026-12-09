@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { LangToggle, Logo } from '../../components/ui'
+import { Blobs, Brand, LangToggle, TinaToto } from '../../components/ui'
 
 function Bar() {
   const { t } = useTranslation()
@@ -9,7 +9,7 @@ function Bar() {
   const nav = useNavigate()
   return (
     <header className="topbar">
-      <span className="brand"><Logo /> ALfA</span>
+      <Brand small />
       <span className="sp" />
       <LangToggle />
       <button className="btn ghost small" onClick={() => void logout().then(() => nav('/login', { replace: true }))}>{t('auth.sign_out')}</button>
@@ -24,14 +24,17 @@ export function TeacherHome() {
   if (!user) return null
   return (
     <>
+      <Blobs />
+      <div className="layer">
       <Bar />
       <div className="apphome">
         <div className="hello">
           <h1>{t('teacher.title', { name: user.name.split(' ')[0] })}</h1>
           <p>{t('teacher.school')}: {user.school_name}{user.udise_code ? ` · UDISE ${user.udise_code}` : ''}</p>
         </div>
-        <div className="alert info">{t('teacher.soon')}</div>
-        <Link className="btn ghost" to="/teach/account">🔑 {t('account.change_pw')}</Link>
+        <TinaToto>{t('teacher.soon')}</TinaToto>
+        <Link className="btn ghost" to="/teach/account">{t('account.change_pw')}</Link>
+      </div>
       </div>
     </>
   )
@@ -45,13 +48,16 @@ export function StudentHome() {
   const kids = user.children ?? []
   return (
     <>
+      <Blobs />
+      <div className="layer">
       <Bar />
       <div className="apphome">
         <div className="hello"><h1>{t('student.title')}</h1><p>{user.school_name}</p></div>
         {kids.length ? (
           <div className="kids">{kids.map((k) => <button key={k.uuid} className="kid"><span className="av">{k.name[0]}</span>{k.name}</button>)}</div>
         ) : <div className="alert info">{t('student.none')}</div>}
-        <p style={{ color: 'var(--mute)' }}>{t('student.soon')}</p>
+        <TinaToto>{t('student.soon')}</TinaToto>
+      </div>
       </div>
     </>
   )
