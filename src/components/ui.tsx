@@ -1,0 +1,117 @@
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { useTranslation } from 'react-i18next'
+import { setLang } from '../i18n'
+
+/* ---------- form fields ---------- */
+type FieldProps = { label: string; error?: string; hint?: string }
+
+export function Input({ label, error, hint, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId()
+  return (
+    <label className={`field${error ? ' bad' : ''}`} htmlFor={id}>
+      <span>{label}</span>
+      <input id={id} aria-invalid={!!error} {...rest} />
+      {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
+    </label>
+  )
+}
+
+export function Password({ label, error, hint, ...rest }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId()
+  const [show, setShow] = useState(false)
+  const { i18n } = useTranslation()
+  return (
+    <label className={`field${error ? ' bad' : ''}`} htmlFor={id}>
+      <span>{label}</span>
+      <span className="pw">
+        <input id={id} type={show ? 'text' : 'password'} aria-invalid={!!error} {...rest} style={{ paddingRight: 64 }} />
+        <button type="button" onClick={() => setShow((s) => !s)}>{show ? (i18n.language === 'hi' ? 'छिपाएँ' : 'Hide') : i18n.language === 'hi' ? 'दिखाएँ' : 'Show'}</button>
+      </span>
+      {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
+    </label>
+  )
+}
+
+export function Select({ label, error, hint, children, ...rest }: FieldProps & SelectHTMLAttributes<HTMLSelectElement> & { children: ReactNode }) {
+  const id = useId()
+  return (
+    <label className={`field${error ? ' bad' : ''}`} htmlFor={id}>
+      <span>{label}</span>
+      <select id={id} aria-invalid={!!error} {...rest}>{children}</select>
+      {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
+    </label>
+  )
+}
+
+export function LangToggle({ className = 'btn ghost small' }: { className?: string }) {
+  const { i18n, t } = useTranslation()
+  return (
+    <button type="button" className={className} onClick={() => setLang(i18n.language === 'hi' ? 'en' : 'hi')}>
+      {t('common.language')}
+    </button>
+  )
+}
+
+/* ---------- modal ---------- */
+export function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', k)
+    ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus()
+    return () => removeEventListener('keydown', k)
+  }, [onClose])
+  return (
+    <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+        <header>
+          <h2>{title}</h2>
+          <button className="btn ghost small" onClick={onClose} aria-label="Close">✕</button>
+        </header>
+        <div className="body">{children}</div>
+        {footer && <footer>{footer}</footer>}
+      </div>
+    </div>
+  )
+}
+
+export function Confirm({ text, onYes, onNo, danger, yesLabel }: { text: string; onYes: () => void; onNo: () => void; danger?: boolean; yesLabel?: string }) {
+  const { t } = useTranslation()
+  return (
+    <Modal title={t('common.confirm')} onClose={onNo} footer={<>
+      <button className="btn ghost" onClick={onNo}>{t('common.cancel')}</button>
+      <button className={danger ? 'btn danger' : 'btn'} onClick={onYes}>{yesLabel ?? t('common.yes')}</button>
+    </>}>
+      <p style={{ margin: 0 }}>{text}</p>
+    </Modal>
+  )
+}
+
+/* ---------- toasts ---------- */
+type Toast = { id: number; text: string; kind: 'ok' | 'err' }
+const ToastCtx = createContext<(text: string, kind?: 'ok' | 'err') => void>(() => undefined)
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [list, setList] = useState<Toast[]>([])
+  const push = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
+    const id = Date.now() + Math.random()
+    setList((l) => [...l, { id, text, kind }])
+    setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 4200)
+  }, [])
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="toasts" aria-live="polite">
+        {list.map((x) => <div key={x.id} className={`toast ${x.kind === 'err' ? 'err' : ''}`}>{x.text}</div>)}
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+export const useToast = () => useContext(ToastCtx)
+
+/* ---------- misc ---------- */
+export const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString('en-IN')
+
+export function Logo() {
+  return <img src="/favicon.svg" alt="" width={34} height={34} />
+}
