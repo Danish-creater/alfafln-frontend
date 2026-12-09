@@ -6,6 +6,7 @@ import { ROLE_ANCHOR, type Level, type Role, type User } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
 import { Confirm, Input, Modal, Select, useToast } from '../../components/ui'
+import { fmtDate } from '../../lib/date'
 
 type RoleOpt = { role: Role; label: string; anchor: `${Level}_id` | null }
 const LEVELS: Level[] = ['state', 'district', 'block', 'cluster', 'school']
@@ -130,7 +131,7 @@ export default function Users() {
                       <td data-l={t('auth.mobile')} style={{ fontVariantNumeric: 'tabular-nums' }}>{u.mobile}</td>
                       <td data-l={t('fields.role')}><span className="chip green">{t(`roles.${u.role}`)}</span></td>
                       <td data-l={t('fields.place')}>{place(u)}{u.udise_code && <small>UDISE {u.udise_code}</small>}</td>
-                      <td data-l={t('fields.last_login')}>{u.last_login_at ? new Date(u.last_login_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : t('fields.never')}</td>
+                      <td data-l={t('fields.last_login')}>{fmtDate(u.last_login_at, t('fields.never'))}</td>
                       <td data-l={t('common.actions')}>
                         {!self && (
                           <div className="acts">

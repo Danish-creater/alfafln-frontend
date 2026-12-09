@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
 import { Confirm, fmt, Input, Modal, Select, useToast } from '../../components/ui'
 import { MASTERS, type MasterDef, type Row } from './masters'
+import { fmtDate, parseDate } from '../../lib/date'
 
 const LEVELS: Level[] = ['state', 'district', 'block', 'cluster', 'school']
 
@@ -172,7 +173,7 @@ function MasterForm({ def, row, defaults, onClose, onSaved }: { def: MasterDef; 
   const { t } = useTranslation()
   const [data, setData] = useState<Record<string, unknown>>(() => {
     const d: Record<string, unknown> = {}
-    for (const f of def.fields) d[f.name] = row ? row[f.name] ?? '' : f.type === 'check' ? 0 : ''
+    for (const f of def.fields) d[f.name] = row ? (f.type === 'date' ? fmtDate(row[f.name] as string, '') : row[f.name] ?? '') : f.type === 'check' ? 0 : ''
     if (def.hasActive) d.is_active = row ? Number(row.is_active) : 1
     return d
   })
@@ -195,6 +196,14 @@ function MasterForm({ def, row, defaults, onClose, onSaved }: { def: MasterDef; 
     setErrs({})
     const body: Record<string, unknown> = { ...data }
     for (const f of def.fields) if (f.type === 'number' && body[f.name] === '') body[f.name] = null
+    const bad: Record<string, string> = {}
+    for (const f of def.fields) {
+      if (f.type !== 'date' || !body[f.name]) continue
+      const iso = parseDate(String(body[f.name]))
+      if (iso) body[f.name] = iso
+      else bad[f.name] = 'dd-mm-yyyy'
+    }
+    if (Object.keys(bad).length) return setErrs(bad)
     if (def.parents.length) {
       if (def.key === 'schools') Object.assign(body, chain)
       else {
@@ -244,7 +253,7 @@ function MasterForm({ def, row, defaults, onClose, onSaved }: { def: MasterDef; 
             </label>
           )
           return (
-            <Input key={f.name} label={label} type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} value={String(data[f.name] ?? '')}
+            <Input key={f.name} label={label} type={f.type === 'number' ? 'number' : 'text'} placeholder={f.type === 'date' ? 'dd-mm-yyyy' : undefined} value={String(data[f.name] ?? '')}
               maxLength={f.maxLength} inputMode={f.inputMode} hint={f.hint} error={errs[f.name]}
               onChange={(e) => setData({ ...data, [f.name]: e.target.value })} />
           )

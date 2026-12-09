@@ -1,4 +1,5 @@
 import type { Level } from '../../api/types'
+import { fmtDate } from '../../lib/date'
 
 export type Col = { key: string; label: string; num?: boolean; render?: (row: Row) => string }
 export type FieldDef = {
@@ -105,12 +106,12 @@ export const MASTERS: Record<string, MasterDef> = {
   'academic-years': {
     key: 'academic-years', navKey: 'nav.academic_years', singularKey: 'nav.academic_years', api: '/masters/academic-years', parents: [], hasActive: false,
     columns: [
-      { key: 'label', label: 'fields.label' }, { key: 'starts_on', label: 'fields.starts_on' }, { key: 'ends_on', label: 'fields.ends_on' },
+      { key: 'label', label: 'fields.label' }, { key: 'starts_on', label: 'fields.starts_on', render: (r) => fmtDate(r.starts_on as string) }, { key: 'ends_on', label: 'fields.ends_on', render: (r) => fmtDate(r.ends_on as string) },
       { key: 'is_current', label: 'fields.is_current', render: (r) => (Number(r.is_current) ? '✓' : '') },
     ],
     fields: [
-      { name: 'label', label: 'fields.label', required: true, hint: '2027-28' }, { name: 'starts_on', label: 'fields.starts_on', type: 'date', required: true },
-      { name: 'ends_on', label: 'fields.ends_on', type: 'date', required: true }, { name: 'is_current', label: 'fields.is_current', type: 'check' },
+      { name: 'label', label: 'fields.label', required: true, hint: '2027-28' }, { name: 'starts_on', label: 'fields.starts_on', type: 'date', required: true, hint: 'dd-mm-yyyy' },
+      { name: 'ends_on', label: 'fields.ends_on', type: 'date', required: true, hint: 'dd-mm-yyyy' }, { name: 'is_current', label: 'fields.is_current', type: 'check' },
     ],
   },
 }

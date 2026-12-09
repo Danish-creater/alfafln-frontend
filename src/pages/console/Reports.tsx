@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import { fmt } from '../../components/ui'
+import { fmtDate } from '../../lib/date'
 
 type Metrics = {
   schools: number; principals: number; teachers: number; teachers_logged_in: number; teachers_active_7d: number
@@ -106,9 +107,9 @@ export default function Reports() {
                   <tr key={r.id}>
                     <td data-l={t('fields.name')}><b>{r.name}</b><small>{r.mobile}{Number(r.default_password) ? ` · ${t('users.still_default')}` : ''}</small></td>
                     <td data-l={t('fields.role')}>{t(`roles.${r.role}`)}</td>
-                    <td data-l={t('fields.last_login')}>{r.last_login_at ? r.last_login_at.slice(0, 10) : t('fields.never')}</td>
+                    <td data-l={t('fields.last_login')}>{fmtDate(r.last_login_at, t('fields.never'))}</td>
                     <td data-l={t('reports.active_days')} className="num">{r.active_days}</td>
-                    <td data-l={t('reports.last_active')}>{r.last_active_on ?? '—'}</td>
+                    <td data-l={t('reports.last_active')}>{fmtDate(r.last_active_on)}</td>
                   </tr>
                 ))}
               </tbody>
