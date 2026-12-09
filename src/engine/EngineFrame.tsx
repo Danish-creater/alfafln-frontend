@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type Tokens } from '../api/client'
+import { CONSOLE_ROLES } from '../api/types'
 import type { User } from '../api/types'
 import { homeFor, useAuth } from '../auth/AuthContext'
 import { setLang } from '../i18n'
@@ -121,18 +122,25 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
           if (!user) return
           const state = await api.get<Record<string, string>>('/me/app-state')
           state.alfa2_lang = state.alfa2_lang ?? i18n.language
-          if (mode === 'teacher') {
-            state.alfa26_prof = profileFor(user, state.alfa26_prof)
-            if (!state.alfa27_seed) Object.assign(state, freshTeacher()) // real teacher: start at zero, not the prototype's demo progress
-            state.alfa26_kids = mergeKids(state.alfa26_kids, await api.get<DbKid[]>('/me/kids'))
-          }
+          // every account sees the prototype's screens, starting at zero rather than the demo story
+          state.alfa26_prof = profileFor(user, state.alfa26_prof)
+          // (accounts other than teachers may still hold demo values from before v0.3.3: reset them once)
+          if (!state.alfa27_seed || (!state.alfa_fresh && user.role !== 'teacher')) Object.assign(state, freshTeacher())
+          state.alfa_fresh = '1'
+          const dbKids: DbKid[] = mode === 'student'
+            ? (user.children ?? []).map((c) => ({ uid: c.uuid, name: c.name, name_en: c.name, cls: 1, sec: 'A', mobile: user.mobile }))
+            : await api.get<DbKid[]>('/me/kids')
+          state.alfa26_kids = mergeKids(state.alfa26_kids, dbKids)
           const start = mode === 'student' ? 'games' // overrides.js then shows the pick-your-child screen
             : !state.alfa26_intro ? 'intro'
             : state.alfa23_wel !== today() ? 'welcome' : 'home'
           boot = {
             ...base, mode, state, start,
             user, children: user.children ?? [],
-            syncKids: (kids: unknown[]) => {
+            console: CONSOLE_ROLES.includes(user.role),
+            openConsole: () => { flush(true); nav('/console') },
+            // only teachers and principals add children (they belong to a school)
+            syncKids: !['teacher', 'principal'].includes(user.role) ? () => undefined : (kids: unknown[]) => {
               if (kidsTimer.current) clearTimeout(kidsTimer.current)
               kidsTimer.current = window.setTimeout(() => { api.put('/me/kids', { kids }).catch(() => undefined) }, 1500)
             },
@@ -141,7 +149,7 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
         }
         if (!live) return
         // make sure the starting values are stored too, not only shown
-        if (mode === 'teacher') for (const k of ['alfa26_prof', ...Object.keys(freshTeacher())]) if (boot.state[k] != null) queue.current.set[k] = boot.state[k]
+        if (mode !== 'auth') for (const k of ['alfa26_prof', 'alfa_fresh', ...Object.keys(freshTeacher())]) if (boot.state[k] != null) queue.current.set[k] = boot.state[k]
         window.__ALFA_BOOT = boot
         setReady(true)
       } catch (e) {

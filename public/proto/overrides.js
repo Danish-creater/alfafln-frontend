@@ -4,7 +4,7 @@
  *   - auth mode:    replaces the demo login with the real sign-in (mobile + password) and forgot-password by OTP,
  *                   drawn with the prototype's own login wall, Tina-Toto bubble and buttons
  *   - teacher mode: fills in the signed-in teacher, saves children to the API, adds "Sign out"
- *   - student mode: a family login on the parent's mobile — pick the child, then practice games only
+ *   - student mode: a family login on the parent's mobile — pick the child, then the same 5 tabs
  * window.__ALFA (set by bridge.js) holds the functions the React app provides.
  */
 ;(function () {
@@ -57,6 +57,16 @@
         b2.style.margin = '18px 0 8px'
         b2.textContent = LANG === 'hi' ? 'साइन आउट' : 'Sign out'
         b2.onclick = function () { B.logout() }
+        if (B.console) {
+          var b3 = document.createElement('button')
+          b3.className = 'big'
+          b3.dataset.console = '1'
+          b3.style.margin = '18px 0 0'
+          b3.textContent = LANG === 'hi' ? '📊 रिपोर्ट और एडमिन' : '📊 Reports & admin'
+          b3.onclick = function () { B.openConsole() }
+          host.appendChild(b3)
+          b2.style.margin = '10px 0 8px'
+        }
         host.appendChild(b2)
       }
     }
@@ -161,10 +171,8 @@
     try { B.syncKids && B.syncKids(KIDS.map(function (k) { return { uid: k.uid, name: k.n[0], name_en: k.n[1], cls: k.cls, sec: k.sec || 'A', area: k.z, mobile: k.pm || '' } })) } catch (e) { /* ignore */ }
   }
 
-  /* ================= STUDENT: pick the child, then practice only ================= */
+  /* ================= STUDENT: pick the child, then the same 5 tabs as the original ================= */
   if (EMODE === 'student') {
-    NAV.length = 0
-    NAV.push(['games', 'game', 'अभ्यास', 'Practice'])
     var kids = B.children || []
     var who = null
     SCR.kidpick = function () {
@@ -176,17 +184,11 @@
     }
     AFTER.kidpick = function () {
       $$('[data-kid]').forEach(function (b) {
-        b.onclick = function () { who = kids[+b.dataset.kid]; try { toast(t('शाबाश ' + who.name + '! चलो अभ्यास करें', 'Well done ' + who.name + "! Let's practise")) } catch (e) { /* ignore */ } go('games') }
+        b.onclick = function () { who = kids[+b.dataset.kid]; try { toast(t('शाबाश ' + who.name + '! चलो अभ्यास करें', 'Well done ' + who.name + "! Let's practise")) } catch (e) { /* ignore */ } go('home') }
       })
     }
-    TAB.kidpick = 'games'
-    // the home tab of a child is the practice list
-    var _home = SCR.home
-    SCR.home = function () { return kids.length ? SCR.games() : SCR.kidpick() }
-    var _ahome = AFTER.home
-    AFTER.home = function () { if (AFTER.games) AFTER.games() }
-    void _home; void _ahome
-    go(kids.length > 1 ? 'kidpick' : kids.length ? 'games' : 'kidpick', { silent: true })
+    TAB.kidpick = 'home'
+    go(kids.length === 1 ? 'home' : 'kidpick', { silent: true })
   }
 
   render()
