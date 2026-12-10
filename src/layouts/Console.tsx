@@ -17,7 +17,17 @@ const ICONS: Record<string, ReactNode> = {
   school: <I d="M3 10 12 4l9 6M5 10v10h14V10M10 20v-5h4v5" />,
   list: <I d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
   key: <I d="M15 7a4 4 0 1 1-3.9 5H3v4h3v-2h2v2h3.1A4 4 0 0 1 15 7z" />,
+  book: <I d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z" />,
+  game: <I d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.5M12 17.2h.01" />,
+  house: <I d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  chat: <I d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
 }
+/** Teaching content the super admin edits (docs/06-content-migration.md). */
+const CONTENT_NAV: [string, string, ReactNode][] = [
+  ['books', 'content.books', ICONS.book], ['levels', 'content.levels', ICONS.list], ['page-notes', 'content.page_notes', ICONS.list],
+  ['activities', 'content.activities', ICONS.list], ['demo-lines', 'content.demo_lines', ICONS.chat], ['games', 'content.games', ICONS.game],
+  ['quiz-sets', 'content.quiz_sets', ICONS.game], ['house-parts', 'content.house', ICONS.house], ['lines', 'content.lines', ICONS.chat],
+]
 const MASTER_ICON: Record<string, ReactNode> = {
   states: ICONS.map, districts: ICONS.map, blocks: ICONS.map, clusters: ICONS.map, schools: ICONS.school,
   programmes: ICONS.list, subjects: ICONS.list, 'academic-years': ICONS.list,
@@ -55,6 +65,10 @@ export default function Console() {
           ))}
         </>}
         {isPrincipal && <NavLink to="/console/masters/schools">{ICONS.school}{t('levels.school')}</NavLink>}
+        {isSuper && <>
+          <div className="grp">{t('content.title')}</div>
+          {CONTENT_NAV.map(([k, label, icon]) => <NavLink key={k} to={`/console/content/${k}`}>{icon}{t(label)}</NavLink>)}
+        </>}
         <div className="grp" />
         <NavLink to="/console/account">{ICONS.key}{t('nav.account')}</NavLink>
         <div className="me">

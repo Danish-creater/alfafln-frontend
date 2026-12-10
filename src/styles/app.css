@@ -48,6 +48,8 @@ a { color: var(--acc); }
 .linkbtn { background: none; border: 0; color: var(--acc); font-weight: 600; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
 
 .field { display: grid; gap: 6px; }
+.field.wide { grid-column: 1 / -1; }
+.field textarea { font-family: inherit; line-height: 1.5; resize: vertical; }
 .field > span { font-size: var(--t-meta); font-weight: 600; color: var(--mute); }
 .field input, .field select, .field textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-size: 17px; }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--acc); outline: none; box-shadow: 0 0 0 3px rgba(184, 84, 43, .15); }

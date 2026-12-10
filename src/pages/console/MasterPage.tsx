@@ -5,20 +5,21 @@ import { api, ApiError, type Page } from '../../api/client'
 import type { Level, Option } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
-import { Confirm, fmt, Input, Modal, Select, useToast } from '../../components/ui'
-import { MASTERS, type MasterDef, type Row } from './masters'
+import { Confirm, fmt, Input, Modal, Select, TextArea, useToast } from '../../components/ui'
+import { CONTENT, MASTERS, type MasterDef, type Row } from './masters'
 import { fmtDate, parseDate } from '../../lib/date'
 
 const LEVELS: Level[] = ['state', 'district', 'block', 'cluster', 'school']
 
-export default function MasterPage() {
+/** Masters (/console/masters/:res) and teaching content (/console/content/:res) share this list + form. */
+export default function MasterPage({ content = false }: { content?: boolean }) {
   const { res = 'states' } = useParams()
-  const def = MASTERS[res]
-  if (!def) return <div className="alert err">Unknown master</div>
-  return <MasterList key={res} def={def} />
+  const def = content ? CONTENT[res] : MASTERS[res]
+  if (!def) return <div className="alert err">Unknown list</div>
+  return <MasterList key={res} def={def} base={content ? '/console/content' : '/console/masters'} />
 }
 
-function MasterList({ def }: { def: MasterDef }) {
+function MasterList({ def, base }: { def: MasterDef; base: string }) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const toast = useToast()
@@ -31,6 +32,9 @@ function MasterList({ def }: { def: MasterDef }) {
   const [q, setQ] = useState(sp.get('q') ?? '')
   const [editing, setEditing] = useState<Row | 'new' | null>(null)
   const [confirm, setConfirm] = useState<Row | null>(null)
+  const [del, setDel] = useState<Row | null>(null)
+  const [fopts, setFopts] = useState<Record<string, Option[]>>({})
+  const canCreate = canWrite && def.canCreate !== false
   const page = Number(sp.get('page') ?? 1)
   const per = 25
 
@@ -43,12 +47,16 @@ function MasterList({ def }: { def: MasterDef }) {
     return c
   }, [sp, def.parents])
   const active = sp.get('active') ?? ''
+  const extra = useMemo(() => Object.fromEntries((def.filters ?? []).map((f) => [f.param, sp.get(f.param) ?? ''])), [sp, def.filters])
+  useEffect(() => {
+    for (const f of def.filters ?? []) if (f.lookup) void api.get<Option[]>(`/lookups/${f.lookup}`).then((o) => setFopts((x) => ({ ...x, [f.param]: o })))
+  }, [def.filters])
 
   const load = useCallback(async () => {
     setLoading(true)
     setErr(null)
     try {
-      const r: Page<Row> = await api.page<Row>(def.api, { ...filters, q: sp.get('q') ?? '', page, per_page: per, active } as Record<string, string | number>)
+      const r: Page<Row> = await api.page<Row>(def.api, { ...filters, ...extra, q: sp.get('q') ?? '', page, per_page: per, active } as Record<string, string | number>)
       setRows(r.data)
       setTotal(r.meta.total)
     } catch (x) {
@@ -56,7 +64,7 @@ function MasterList({ def }: { def: MasterDef }) {
     } finally {
       setLoading(false)
     }
-  }, [def.api, filters, sp, page, active])
+  }, [def.api, filters, extra, sp, page, active])
   useEffect(() => void load(), [load])
 
   // debounce search into the URL
@@ -88,6 +96,17 @@ function MasterList({ def }: { def: MasterDef }) {
     }
   }
 
+  async function remove(row: Row) {
+    setDel(null)
+    try {
+      await api.del(`${def.api}/${row.id}`)
+      toast(t('common.saved'))
+      void load()
+    } catch (x) {
+      toast(x instanceof ApiError ? x.message : String(x), 'err')
+    }
+  }
+
   const pages = Math.max(1, Math.ceil(total / per))
   const what = t(def.singularKey)
 
@@ -98,9 +117,10 @@ function MasterList({ def }: { def: MasterDef }) {
           <h1>{t(def.navKey)}</h1>
           <p>{t('common.total', { count: total })}</p>
         </div>
-        {canWrite && <button className="btn" onClick={() => setEditing('new')}>＋ {t('masters.add', { what })}</button>}
+        {canCreate && <button className="btn" onClick={() => setEditing('new')}>＋ {t('masters.add', { what })}</button>}
       </div>
       {!canWrite && <div className="alert info">{t('masters.readonly')}</div>}
+      {def.note && <div className="alert info">{t(def.note)}</div>}
 
       <section className="card">
         <div className="toolbar">
@@ -109,6 +129,13 @@ function MasterList({ def }: { def: MasterDef }) {
             <HierarchyPicker deepest={def.parents[def.parents.length - 1]} value={filters} allLabel
               onChange={(c) => setParams({ ...Object.fromEntries(LEVELS.map((l) => [`${l}_id`, c[`${l}_id`] ?? ''])), page: '' })} />
           )}
+          {(def.filters ?? []).map((f) => (
+            <Select key={f.param} label={t(f.label)} value={extra[f.param]} onChange={(e) => setParams({ [f.param]: e.target.value, page: '' })}>
+              <option value="">{t('common.all')}</option>
+              {(fopts[f.param] ?? []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              {f.options?.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
+            </Select>
+          ))}
           {def.hasActive && (
             <Select label={t('common.status')} value={active} onChange={(e) => setParams({ active: e.target.value, page: '' })}>
               <option value="">{t('common.all')}</option>
@@ -141,9 +168,10 @@ function MasterList({ def }: { def: MasterDef }) {
                     {def.hasActive && <td data-l={t('common.status')}><span className={`chip ${Number(r.is_active) ? 'green' : 'red'}`}>{Number(r.is_active) ? t('common.active') : t('common.inactive')}</span></td>}
                     <td data-l={t('common.actions')}>
                       <div className="acts">
-                        {def.drill && <Link className="btn ghost small" to={`/console/masters/${def.drill.to}?${def.drill.param}=${r.id}`}>{t(`nav.${def.drill.to}`)} →</Link>}
+                        {def.drill && <Link className="btn ghost small" to={`${base}/${def.drill.to}?${def.drill.param}=${r.id}`}>{t(base.endsWith('content') ? (CONTENT[def.drill.to]?.navKey ?? '') : `nav.${def.drill.to}`)} →</Link>}
                         {canWrite && <button className="btn ghost small" onClick={() => setEditing(r)}>{t('common.edit')}</button>}
                         {canWrite && def.hasActive && Number(r.is_active) === 1 && <button className="btn danger small" onClick={() => setConfirm(r)}>{t('common.deactivate')}</button>}
+                        {canWrite && def.canDelete && <button className="btn danger small" onClick={() => setDel(r)}>{t('common.delete')}</button>}
                       </div>
                     </td>
                   </tr>
@@ -161,7 +189,8 @@ function MasterList({ def }: { def: MasterDef }) {
         </div>
       </section>
 
-      {editing && <MasterForm def={def} row={editing === 'new' ? null : editing} defaults={filters}
+      {del && <Confirm danger text={t('content.delete_q')} yesLabel={t('common.delete')} onNo={() => setDel(null)} onYes={() => void remove(del)} />}
+      {editing && <MasterForm def={def} row={editing === 'new' ? null : editing} defaults={{ ...filters, ...extra } as Chain}
         onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t('common.saved')); void load() }} />}
       {confirm && <Confirm danger text={t('masters.deactivate_q', { name: confirm.name ?? confirm.label })} yesLabel={t('common.deactivate')}
         onNo={() => setConfirm(null)} onYes={() => void deactivate(confirm)} />}
@@ -173,7 +202,8 @@ function MasterForm({ def, row, defaults, onClose, onSaved }: { def: MasterDef; 
   const { t } = useTranslation()
   const [data, setData] = useState<Record<string, unknown>>(() => {
     const d: Record<string, unknown> = {}
-    for (const f of def.fields) d[f.name] = row ? (f.type === 'date' ? fmtDate(row[f.name] as string, '') : row[f.name] ?? '') : f.type === 'check' ? 0 : ''
+    const pre = defaults as Record<string, unknown>
+    for (const f of def.fields) d[f.name] = row ? (f.type === 'date' ? fmtDate(row[f.name] as string, '') : row[f.name] ?? '') : f.type === 'check' ? 0 : pre[f.name] ?? ''
     if (def.hasActive) d.is_active = row ? Number(row.is_active) : 1
     return d
   })
@@ -245,6 +275,10 @@ function MasterForm({ def, row, defaults, onClose, onSaved }: { def: MasterDef; 
               {(f.lookup ? lookups[f.lookup] ?? [] : []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
               {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
+          )
+          if (f.type === 'textarea') return (
+            <TextArea key={f.name} label={label} value={String(data[f.name] ?? '')} hint={f.hint} error={errs[f.name]}
+              onChange={(e) => setData({ ...data, [f.name]: e.target.value })} />
           )
           if (f.type === 'check') return (
             <label key={f.name} className="field" style={{ alignContent: 'end' }}>

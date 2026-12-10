@@ -43,6 +43,7 @@ export default function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="users" element={<Users />} />
         <Route path="masters/:res" element={<MasterPage />} />
+        <Route path="content/:res" element={<Guard roles={['superadmin']}><MasterPage content /></Guard>} />
         <Route path="account" element={<Account />} />
       </Route>
 

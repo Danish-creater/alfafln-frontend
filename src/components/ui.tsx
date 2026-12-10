@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setLang } from '../i18n'
 
@@ -11,6 +11,17 @@ export function Input({ label, error, hint, ...rest }: FieldProps & InputHTMLAtt
     <label className={`field${error ? ' bad' : ''}`} htmlFor={id}>
       <span>{label}</span>
       <input id={id} aria-invalid={!!error} {...rest} />
+      {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
+    </label>
+  )
+}
+
+export function TextArea({ label, error, hint, ...rest }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId()
+  return (
+    <label className={`field wide${error ? ' bad' : ''}`} htmlFor={id}>
+      <span>{label}</span>
+      <textarea id={id} aria-invalid={!!error} rows={3} {...rest} />
       {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
     </label>
   )

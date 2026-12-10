@@ -75,6 +75,7 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
   const queue = useRef<{ set: Record<string, string>; del: Set<string> }>({ set: {}, del: new Set() })
   const timer = useRef<number | null>(null)
   const kidsTimer = useRef<number | null>(null)
+  const evTimer = useRef<number | null>(null)
 
   useEffect(() => {
     let live = true
@@ -94,8 +95,25 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
       if (timer.current) clearTimeout(timer.current)
       timer.current = window.setTimeout(() => flush(), ms)
     }
+    // events (practice rounds, quizzes, lesson steps, send home): kept in this browser until the API has them
+    const EVQ = 'alfa_evq_' + (user?.id ?? 0)
+    const readQ = (): unknown[] => { try { return JSON.parse(localStorage.getItem(EVQ) || '[]') } catch { return [] } }
+    const writeQ = (q: unknown[]) => { try { localStorage.setItem(EVQ, JSON.stringify(q.slice(-500))) } catch { /* storage full or blocked */ } }
+    const sendEvents = () => {
+      const q = readQ()
+      if (!q.length) return
+      const batch = q.slice(0, 50)
+      api.post('/me/events', { events: batch })
+        .then(() => { writeQ(readQ().slice(batch.length)); if (q.length > batch.length) scheduleEvents(300) })
+        .catch(() => scheduleEvents(15000))
+    }
+    const scheduleEvents = (ms = 1500) => {
+      if (evTimer.current) clearTimeout(evTimer.current)
+      evTimer.current = window.setTimeout(sendEvents, ms)
+    }
     const signOut = () => {
       flush(true)
+      sendEvents()
       void logout().then(() => nav('/login', { replace: true }))
     }
     const base = {
@@ -120,7 +138,11 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
           }
         } else {
           if (!user) return
-          const state = await api.get<Record<string, string>>('/me/app-state')
+          const [state, content] = await Promise.all([
+            api.get<Record<string, string>>('/me/app-state'),
+            // the teaching content the admin edits; without it the engine uses its built-in copy
+            api.get<Record<string, unknown>>('/content').catch(() => null),
+          ])
           state.alfa2_lang = state.alfa2_lang ?? i18n.language
           // every account sees the prototype's screens, starting at zero rather than the demo story
           state.alfa26_prof = profileFor(user, state.alfa26_prof)
@@ -135,8 +157,9 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
             : !state.alfa26_intro ? 'intro'
             : state.alfa23_wel !== today() ? 'welcome' : 'home'
           boot = {
-            ...base, mode, state, start,
+            ...base, mode, state, start, content,
             user, children: user.children ?? [],
+            event: (e: Record<string, unknown>) => { writeQ([...readQ(), e]); scheduleEvents() },
             console: CONSOLE_ROLES.includes(user.role),
             openConsole: () => { flush(true); nav('/console') },
             // only teachers and principals add children (they belong to a school)
@@ -151,13 +174,14 @@ export default function EngineFrame({ mode }: { mode: Mode }) {
         // make sure the starting values are stored too, not only shown
         if (mode !== 'auth') for (const k of ['alfa26_prof', 'alfa_fresh', ...Object.keys(freshTeacher())]) if (boot.state[k] != null) queue.current.set[k] = boot.state[k]
         window.__ALFA_BOOT = boot
+        if (mode !== 'auth') scheduleEvents(2000) // anything left from last time
         setReady(true)
       } catch (e) {
         if (live) setErr(e instanceof Error ? e.message : String(e))
       }
     })()
 
-    const onHide = () => flush(true)
+    const onHide = () => { flush(true); if (mode !== 'auth') sendEvents() }
     window.addEventListener('pagehide', onHide)
     return () => {
       live = false

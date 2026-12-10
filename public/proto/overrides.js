@@ -5,12 +5,50 @@
  *                   drawn with the prototype's own login wall, Tina-Toto bubble and buttons
  *   - teacher mode: fills in the signed-in teacher, saves children to the API, adds "Sign out"
  *   - student mode: a family login on the parent's mobile — pick the child, then the same 5 tabs
+ *   - all modes:    lays the content from the API (what the admin edits) over the built-in copy, and
+ *                   records practice rounds, quizzes, lesson steps and "send home" as events
  * window.__ALFA (set by bridge.js) holds the functions the React app provides.
  */
 ;(function () {
   var B = window.__ALFA
   if (!B) return
   var EMODE = B.mode || 'teacher' // sign-in / teacher / student (the prototype's own MODE is the layout)
+  var CHILD = null // student mode: the child practising now
+
+  /* ================= CONTENT: the admin-edited copy from the API, laid over the built-in one =================
+   * Only texts and lists are replaced in place (titles, page notes, activities, demo lines, game names,
+   * games per level, quiz questions, ALfA House texts, spoken lines); page images and audio stay as built. */
+  ;(function applyContent(c) {
+    if (!c || c.empty) return
+    var each = function (o, f) { if (o) Object.keys(o).forEach(function (k) { try { f(k, o[k]) } catch (e) { /* skip one bad entry */ } }) }
+    var swap = function (arr, list) { if (Array.isArray(arr) && Array.isArray(list) && list.length) arr.splice.apply(arr, [0, arr.length].concat(list)) }
+    each(c.ins, function (b, book) {
+      if (!INS[b]) return
+      book.levels.forEach(function (l, i) {
+        var o = INS[b].levels[i]
+        if (!o) return
+        o.t = l.t
+        if (l.more) o.more = l.more
+        l.pages.forEach(function (p) { var op = o.pages.find(function (x) { return x.p === p.p }); if (op) op.items = p.items })
+      })
+    })
+    each(c.en_titles, function (b, list) { if (EN_T[b]) list.forEach(function (t, i) { EN_T[b][i] = t }) })
+    each(c.ex, function (b, list) { if (ASSETS.ex[b]) list.forEach(function (x, i) { if (x && x.length) ASSETS.ex[b][i] = x }) })
+    each(c.books, function (b, bk) { if (BK[b]) { BK[b].book = bk.book; BK[b].unit = bk.unit } })
+    ;(c.games || []).forEach(function (g) { var o = GAMES.find(function (x) { return x.id === g.id }); if (o) { o.hi = g.hi; o.en = g.en } })
+    each(c.gmap, function (b, list) { if (GMAP[b]) list.forEach(function (l, i) { if (l && l.length) GMAP[b][i] = l }) })
+    swap(QUIZ, c.level_quiz)
+    swap(PQ, c.house_quiz)
+    ;(c.galvaniser || []).forEach(function (g) {
+      var o = GP.find(function (x) { return x.id === g.id })
+      if (o && g.qs && g.qs.length) { o.hi = g.hi; o.en = g.en; o.th = g.th; o.te = g.te; o.pass_ = g.pass_; o.n = g.qs.length; swap(o.qs, g.qs) }
+    })
+    var H = ASSETS.house, h = c.house || {}
+    if (h.ROOF && H.ROOF) Object.assign(H.ROOF, h.ROOF)
+    if (h.FLOOR && H.FLOOR) Object.assign(H.FLOOR, h.FLOOR)
+    ;(h.PIL || []).forEach(function (p) { var o = H.PIL.find(function (x) { return x.n === p.n }); if (o) Object.assign(o, p) })
+    each(c.lines, function (k, v) { LINES[k] = v })
+  })(B.content)
 
   var css = document.createElement('style')
   css.textContent =
@@ -184,11 +222,76 @@
     }
     AFTER.kidpick = function () {
       $$('[data-kid]').forEach(function (b) {
-        b.onclick = function () { who = kids[+b.dataset.kid]; try { toast(t('शाबाश ' + who.name + '! चलो अभ्यास करें', 'Well done ' + who.name + "! Let's practise")) } catch (e) { /* ignore */ } go('home') }
+        b.onclick = function () { who = kids[+b.dataset.kid]; CHILD = who; try { toast(t('शाबाश ' + who.name + '! चलो अभ्यास करें', 'Well done ' + who.name + "! Let's practise")) } catch (e) { /* ignore */ } go('home') }
       })
     }
     TAB.kidpick = 'home'
+    if (kids.length === 1) CHILD = kids[0]
     go(kids.length === 1 ? 'home' : 'kidpick', { silent: true })
+  }
+
+  /* ================= EVENTS: what happened, for the reports ================= */
+  if (EMODE !== 'auth' && B.event) {
+    var uid8 = function () { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) }
+    var ev = function (e) { e.at = Date.now(); try { B.event(e) } catch (x) { /* queued on the React side */ } }
+    var lvOf = function (b) {
+      try { if (S.scr === 'reader' && S.pg && typeof lvIdx === 'function') { var i = lvIdx(b, S.pg); if (i >= 0) return i } } catch (e) { /* fall through */ }
+      try { return curLv(b) } catch (e) { return 0 }
+    }
+    // the answer tapped in a quiz (the engine keeps only right/wrong)
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('[data-qo]')
+      if (b && S.quiz && !S.quiz.lock) { (S.quiz._ch = S.quiz._ch || [])[S.quiz.i] = +b.dataset.qo }
+    }, true)
+    // send home: which book and game the sheet was opened for, then the "Send" tap (S.sent goes up)
+    var lastSend = null
+    var _sendHome = sendHome
+    sendHome = function (b, gid) { lastSend = { b: b || S.subj, g: gid || null }; return _sendHome.apply(this, arguments) }
+    var sentN = S.sent || 0
+    Object.defineProperty(S, 'sent', {
+      configurable: true,
+      get: function () { return sentN },
+      set: function (v) {
+        if (v > sentN && EMODE !== 'student') {
+          var b = (lastSend && lastSend.b) || (S.flow && S.flow.b) || S.subj
+          ev({ type: 'send', uuid: uid8(), book: b, level: lvOf(b), game: lastSend && lastSend.g, parents: KIDS.length })
+        }
+        sentN = v
+      },
+    })
+    var flowKey = '', lastFlow = null
+    var _render2 = render
+    render = function () {
+      _render2.apply(this, arguments)
+      try {
+        // a practice round finished
+        var G = S.game
+        if (S.scr === 'done' && G && G.res && !G._logged) {
+          G._logged = 1
+          ev({ type: 'practice', uuid: uid8(), game: G.g.id, level: G.L || 1, res: G.res, child: CHILD && (CHILD.uuid || CHILD.uid) })
+        }
+        // a quiz finished
+        var Q = S.quiz
+        if (S.scr === 'quiz' && Q && Q.done && !Q._logged && EMODE !== 'student') {
+          Q._logged = 1
+          var set = S.qset === 'pil' ? 'house' : S.qset === 'gp' ? 'gp-' + GP[S.gpl].id : 'level'
+          ev({ type: 'quiz', uuid: uid8(), set: set, book: S.subj, level: lvOf(S.subj), score: Q.score, total: (Q.res || []).length, answers: Q._ch || [] })
+        }
+        // today's class: page → 4 steps → practice → send home → register
+        if (EMODE !== 'student') {
+          if (S.flow) {
+            if (!S.flow._u) S.flow._u = uid8()
+            var k = S.flow._u + ':' + S.flow.i
+            if (k !== flowKey) { flowKey = k; ev({ type: 'lesson', uuid: S.flow._u, book: S.flow.b, level: lvOf(S.flow.b), page: S.pg, stage: S.flow.i }) }
+            lastFlow = S.flow
+          } else if (lastFlow) {
+            if (lastFlow.i >= 3) ev({ type: 'lesson', uuid: lastFlow._u, book: lastFlow.b, level: lvOf(lastFlow.b), page: S.pg, stage: 5, done: 1 })
+            lastFlow = null
+            flowKey = ''
+          }
+        }
+      } catch (e) { /* never break the app for a report */ }
+    }
   }
 
   render()
