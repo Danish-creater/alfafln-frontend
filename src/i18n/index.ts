@@ -44,7 +44,7 @@ const en = {
     title: 'Accounts', add: 'Add account', default_pw: 'Default password', default_pw_note: 'New accounts sign in with their mobile number and the password {{pw}}.',
     reset_pw: 'Reset password', reset_pw_q: 'Reset {{name}}’s password to the default?', reset_pw_done: 'Password reset to {{pw}}',
     created: 'Account created. Username {{mobile}}, password {{pw}}', suspend: 'Suspend', activate: 'Activate',
-    remove: 'Remove account', remove_q: 'Remove {{name}}? They will no longer be able to sign in.', still_default: 'Still on default password',
+    remove: 'Remove account', remove_q: 'Remove {{name}}? They will no longer be able to sign in.', still_default: 'Still on default password', status: 'Sign-in', switched_on: 'Switched on', switched_off: 'Switched off', import: 'Import teachers (CSV)', switch_on_all: 'Switch on {{count}}', switch_on_q: 'Switch on all {{count}} accounts shown? They can sign in straight away with their mobile number and alfafln.', switch_on_done: '{{count}} accounts switched on', pick_district: 'Choose a district to switch accounts on together',
     filter_role: 'All roles',
   },
   masters: {
@@ -77,6 +77,13 @@ const en = {
     resume_btn: 'Continue: import the remaining {{count}}', keep_open: 'Keep this tab open and the computer awake until it says Done. If it stops, choose the same file again: it continues where it stopped.', start: 'Import {{count}} schools', missing: 'This file is missing columns: {{cols}}',
     resume: 'what was sent before stays; choose the file again and import to continue (nothing is duplicated).',
     result: 'Done: {{n}} new schools, {{u}} updated · {{s}} states, {{d}} districts, {{b}} blocks, {{c}} clusters added · {{dup}} repeated UDISE codes kept without the code · {{skip}} rows skipped.',
+  },
+  import_t: {
+    title: 'Import teachers', file: 'CSV file', found: '{{count}} teachers found', continue: 'the last run stopped after {{done}} — it continues from there',
+    help: 'Choose the teacher list CSV (columns name, mobile, school_code, and optionally role = teacher or principal, email). Each teacher gets a login at the school with that UDISE (or temporary code): username = mobile, password alfafln. New accounts are created switched off; switch them on from Accounts when a district is ready. Mobiles that already have an account are left as they are.',
+    keep_open: 'Keep this tab open and the computer awake until it says Done. If it stops, choose the same file again: it continues where it stopped.', start: 'Import {{count}} teachers', missing: 'This file is missing columns: {{cols}}',
+    resume: 'what was sent before stays; choose the file again and import to continue (nothing is duplicated).',
+    result: 'Done: {{n}} accounts created (switched off) · {{e}} mobiles already had an account · {{ns}} school codes not found (import the schools first) · {{bad}} rows without a valid mobile or school code.',
   },
   reports: {
     title: 'Progress report', period: 'Last {{days}} days', schools: 'Schools', principals: 'Principals', teachers: 'Teachers',
@@ -142,7 +149,7 @@ const hi: Dict = {
     title: 'खाते', add: 'खाता जोड़ें', default_pw: 'डिफ़ॉल्ट पासवर्ड', default_pw_note: 'नए खाते मोबाइल नंबर और पासवर्ड {{pw}} से साइन इन करते हैं।',
     reset_pw: 'पासवर्ड रीसेट करें', reset_pw_q: '{{name}} का पासवर्ड डिफ़ॉल्ट पर रीसेट करें?', reset_pw_done: 'पासवर्ड {{pw}} पर रीसेट हुआ',
     created: 'खाता बन गया। यूज़रनेम {{mobile}}, पासवर्ड {{pw}}', suspend: 'रोकें', activate: 'चालू करें',
-    remove: 'खाता हटाएँ', remove_q: '{{name}} को हटाएँ? वे फिर साइन इन नहीं कर पाएँगे।', still_default: 'अभी डिफ़ॉल्ट पासवर्ड',
+    remove: 'खाता हटाएँ', remove_q: '{{name}} को हटाएँ? वे फिर साइन इन नहीं कर पाएँगे।', still_default: 'अभी डिफ़ॉल्ट पासवर्ड', status: 'साइन इन', switched_on: 'चालू', switched_off: 'बंद', import: 'शिक्षक आयात (CSV)', switch_on_all: '{{count}} चालू करें', switch_on_q: 'दिखाए गए सभी {{count}} खाते चालू करें? वे तुरंत अपने मोबाइल नंबर और alfafln से साइन इन कर सकेंगे।', switch_on_done: '{{count}} खाते चालू हुए', pick_district: 'खाते एक साथ चालू करने के लिए ज़िला चुनें',
     filter_role: 'सभी भूमिकाएँ',
   },
   masters: {
@@ -175,6 +182,13 @@ const hi: Dict = {
     resume_btn: 'आगे बढ़ाएँ: बाकी {{count}} आयात करें', keep_open: 'पूरा होने तक यह टैब खुला रखें और कंप्यूटर चालू रखें। रुक जाए तो वही फ़ाइल फिर चुनें: जहाँ रुका था वहीं से आगे चलेगा।', start: '{{count}} विद्यालय आयात करें', missing: 'इस फ़ाइल में ये कॉलम नहीं हैं: {{cols}}',
     resume: 'जो भेजा जा चुका है वह रहेगा; फ़ाइल फिर चुनकर आयात करें (कुछ दोहराया नहीं जाएगा)।',
     result: 'पूरा: {{n}} नए विद्यालय, {{u}} अपडेट · {{s}} राज्य, {{d}} ज़िले, {{b}} ब्लॉक, {{c}} संकुल जुड़े · {{dup}} दोहराए UDISE बिना कोड के रखे · {{skip}} पंक्तियाँ छोड़ी गईं।',
+  },
+  import_t: {
+    title: 'शिक्षक आयात करें', file: 'CSV फ़ाइल', found: '{{count}} शिक्षक मिले', continue: 'पिछली बार {{done}} के बाद रुका था — वहीं से आगे चलेगा',
+    help: 'शिक्षक सूची की CSV फ़ाइल चुनें (कॉलम name, mobile, school_code, और चाहें तो role = teacher या principal, email)। हर शिक्षक का लॉगिन उस UDISE (या अस्थायी कोड) वाले विद्यालय में बनेगा: यूज़रनेम = मोबाइल, पासवर्ड alfafln। नए खाते बंद बनेंगे; ज़िला तैयार होने पर खाते पेज से चालू करें। जिन मोबाइल का खाता पहले से है, वे वैसे ही रहेंगे।',
+    keep_open: 'पूरा होने तक यह टैब खुला रखें और कंप्यूटर चालू रखें। रुक जाए तो वही फ़ाइल फिर चुनें: जहाँ रुका था वहीं से आगे चलेगा।', start: '{{count}} शिक्षक आयात करें', missing: 'इस फ़ाइल में ये कॉलम नहीं हैं: {{cols}}',
+    resume: 'जो भेजा जा चुका है वह रहेगा; फ़ाइल फिर चुनकर आयात करें (कुछ दोहराया नहीं जाएगा)।',
+    result: 'पूरा: {{n}} खाते बने (बंद) · {{e}} मोबाइल का खाता पहले से था · {{ns}} विद्यालय कोड नहीं मिले (पहले विद्यालय आयात करें) · {{bad}} पंक्तियों में सही मोबाइल या विद्यालय कोड नहीं।',
   },
   reports: {
     title: 'प्रगति रिपोर्ट', period: 'पिछले {{days}} दिन', schools: 'विद्यालय', principals: 'प्रधानाध्यापक', teachers: 'शिक्षक',

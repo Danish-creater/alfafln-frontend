@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../../api/client'
 import { Modal } from '../../components/ui'
 
-const REQUIRED = ['state', 'district', 'block', 'cluster', 'school_name', 'udise_code']
+const KINDS = {
+  schools: { required: ['state', 'district', 'block', 'cluster', 'school_name', 'udise_code'], endpoint: '/masters/schools/import', tk: 'import' },
+  teachers: { required: ['name', 'mobile', 'school_code'], endpoint: '/users/import', tk: 'import_t' },
+} as const
 const BATCH = 500
 type Stats = Record<string, number>
 
@@ -33,12 +36,16 @@ function parseCsv(text: string): string[][] {
 }
 
 /**
- * Masters → Schools → "Import schools (CSV)": the super admin picks the school list
- * (columns: state, district, block, cluster, school_name, udise_code, …). It is sent in batches;
- * states, districts, blocks, clusters and schools are created or updated (never duplicated).
+ * CSV import run from the browser in batches, with retries and resume.
+ * - schools (Places → Schools): columns state, district, block, cluster, school_name, udise_code, …; places and schools
+ *   are created or updated, never duplicated. udise_code may be a temporary ALfA code "S-…" until the UDISE is known.
+ * - teachers (Accounts): columns name, mobile, school_code (UDISE or temporary code), role (teacher|principal), email;
+ *   accounts are created switched off, at that school; mobiles that already have an account are left alone.
  */
-export default function ImportSchools({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const { t } = useTranslation()
+export default function ImportSchools({ onClose, onDone, kind = 'schools' }: { onClose: () => void; onDone: () => void; kind?: keyof typeof KINDS }) {
+  const { t: tt } = useTranslation()
+  const K = KINDS[kind]
+  const t = (k: string, o: Record<string, unknown> = {}): string => tt(k.startsWith('import.') ? K.tk + k.slice(6) : k, o)
   const [rows, setRows] = useState<Record<string, string>[] | null>(null)
   const [name, setName] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -55,21 +62,21 @@ export default function ImportSchools({ onClose, onDone }: { onClose: () => void
     const text = (await file.text()).replace(/^﻿/, '')
     const all = parseCsv(text)
     const head = (all[0] ?? []).map((h) => h.trim())
-    const missing = REQUIRED.filter((c) => !head.includes(c))
+    const missing = K.required.filter((c) => !head.includes(c))
     if (missing.length) return setErr(t('import.missing', { cols: missing.join(', ') }))
     // the same UDISE twice in the file: keep both schools, drop the code from the later one (as the server command does)
     const seen = new Set<string>()
     const list = all.slice(1).filter((r) => r.length >= head.length).map((r) => {
       const o: Record<string, string> = {}
       head.forEach((h, i) => { o[h] = (r[i] ?? '').trim() })
-      const u = o.udise_code.replace(/\D/g, '')
-      if (u && seen.has(u)) { o.note = `${o.note ?? ''} [duplicate UDISE ${u} in source list]`.trim(); o.udise_code = '' }
+      const u = kind === 'schools' ? o.udise_code.replace(/\D/g, '') : ''
+      if (u && !/^S-/i.test(o.udise_code) && seen.has(u)) { o.note = `${o.note ?? ''} [duplicate UDISE ${u} in source list]`.trim(); o.udise_code = '' }
       else if (u) seen.add(u)
       return o
     })
     setRows(list)
     // a run that stopped part-way (tab closed, sleep, network) continues where it stopped
-    const k = `alfa_import_${file.name}_${file.size}`
+    const k = `alfa_import_${kind}_${file.name}_${file.size}`
     setKey(k)
     let start = 0
     try { start = Math.min(list.length, Number(localStorage.getItem(k) || 0)) } catch { /* no storage */ }
@@ -85,7 +92,7 @@ export default function ImportSchools({ onClose, onDone }: { onClose: () => void
         let s: Stats | null = null
         // the free server can be slow or wake up mid-run: try each batch up to 4 times
         for (let attempt = 1; !s; attempt++) {
-          try { s = await api.post<Stats>('/masters/schools/import', { rows: rows.slice(i, i + BATCH) }) }
+          try { s = await api.post<Stats>(K.endpoint, { rows: rows.slice(i, i + BATCH) }) }
           catch (x) { if (attempt >= 4 || (x instanceof ApiError && x.status < 500 && x.status !== 0)) throw x; await new Promise((r) => setTimeout(r, 3000 * attempt)) }
         }
         for (const [k, v] of Object.entries(s)) sum[k] = (sum[k] ?? 0) + v
@@ -122,7 +129,7 @@ export default function ImportSchools({ onClose, onDone }: { onClose: () => void
       )}
       {stats && (
         <div className="alert info" style={{ marginTop: 12 }}>
-          {t('import.result', { n: stats.schools_new ?? 0, u: stats.schools_updated ?? 0, s: stats.states ?? 0, d: stats.districts ?? 0, b: stats.blocks ?? 0, c: stats.clusters ?? 0, dup: stats.duplicate_udise ?? 0, skip: stats.skipped ?? 0 })}
+          {kind === 'teachers' ? t('import.result', { n: stats.created ?? 0, e: stats.existing ?? 0, ns: stats.no_school ?? 0, bad: stats.invalid ?? 0 }) : t('import.result', { n: stats.schools_new ?? 0, u: stats.schools_updated ?? 0, s: stats.states ?? 0, d: stats.districts ?? 0, b: stats.blocks ?? 0, c: stats.clusters ?? 0, dup: stats.duplicate_udise ?? 0, skip: stats.skipped ?? 0 })}
         </div>
       )}
       {err && <div className="alert err" style={{ marginTop: 12 }}>{err}</div>}

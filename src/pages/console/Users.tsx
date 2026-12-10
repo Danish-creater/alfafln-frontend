@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
 import { Confirm, Input, Modal, RowMenu, Select, useToast } from '../../components/ui'
 import { fmtDate } from '../../lib/date'
+import ImportSchools from './ImportSchools'
 
 type RoleOpt = { role: Role; label: string; anchor: `${Level}_id` | null }
 const LEVELS: Level[] = ['state', 'district', 'block', 'cluster', 'school']
@@ -25,6 +26,8 @@ export default function Users() {
   const [q, setQ] = useState(sp.get('q') ?? '')
   const [editing, setEditing] = useState<User | 'new' | null>(null)
   const [ask, setAsk] = useState<{ kind: 'reset' | 'remove' | 'suspend' | 'activate'; u: User } | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [bulkAsk, setBulkAsk] = useState(false)
   const page = Number(sp.get('page') ?? 1)
   const per = 25
   const chain: Chain = useMemo(() => Object.fromEntries(LEVELS.map((l) => [`${l}_id`, sp.get(`${l}_id`) ? Number(sp.get(`${l}_id`)) : null])), [sp])
@@ -36,7 +39,7 @@ export default function Users() {
     setErr(null)
     try {
       const r: Page<User> = await api.page<User>('/users', {
-        ...chain, role: sp.get('role') ?? '', q: sp.get('q') ?? '', default_password: sp.get('dp') ?? '', page, per_page: per,
+        ...chain, role: sp.get('role') ?? '', q: sp.get('q') ?? '', default_password: sp.get('dp') ?? '', status: sp.get('st') ?? '', page, per_page: per,
       } as Record<string, string | number>)
       setRows(r.data)
       setTotal(r.meta.total)
@@ -81,6 +84,19 @@ export default function Users() {
     }
   }
 
+  // all accounts shown (switched off, one district or school) can be switched on together
+  const canBulk = sp.get('st') === 'suspended' && total > 0 && (!!chain.district_id || !!chain.school_id || (me?.role === 'superadmin' && !!chain.state_id))
+  async function switchOnAll() {
+    setBulkAsk(false)
+    try {
+      const r = await api.post<{ changed: number }>('/users/bulk-status', { status: 'active', role: sp.get('role') ?? '', ...chain })
+      toast(t('users.switch_on_done', { count: r.changed }))
+      void load()
+    } catch (x) {
+      toast(x instanceof ApiError ? x.message : String(x), 'err')
+    }
+  }
+
   const pages = Math.max(1, Math.ceil(total / per))
   const cell = (v?: string | null) => v || <span className="dim">—</span>
 
@@ -91,7 +107,10 @@ export default function Users() {
           <h1>{t('users.title')}</h1>
           <p>{t('users.default_pw_note', { pw: DEFAULT_PW })}</p>
         </div>
-        {roles.length > 0 && <button className="btn" onClick={() => setEditing('new')}>＋ {t('users.add')}</button>}
+        <div className="ph-acts">
+          {me?.role === 'superadmin' && <button className="btn ghost" onClick={() => setImporting(true)}>⇪ {t('users.import')}</button>}
+          {roles.length > 0 && <button className="btn" onClick={() => setEditing('new')}>＋ {t('users.add')}</button>}
+        </div>
       </div>
       <section className="card">
         <div className="toolbar">
@@ -106,6 +125,18 @@ export default function Users() {
             <option value="">{t('common.all')}</option>
             <option value="1">{t('users.still_default')}</option>
           </Select>
+          <Select label={t('users.status')} value={sp.get('st') ?? ''} onChange={(e) => setParams({ st: e.target.value, page: '' })}>
+            <option value="">{t('common.all')}</option>
+            <option value="active">{t('users.switched_on')}</option>
+            <option value="suspended">{t('users.switched_off')}</option>
+          </Select>
+          {sp.get('st') === 'suspended' && total > 0 && (
+            <div className="field bulk">
+              <span>&nbsp;</span>
+              <button className="btn" disabled={!canBulk} title={canBulk ? '' : t('users.pick_district')} onClick={() => setBulkAsk(true)}>{t('users.switch_on_all', { count: total.toLocaleString('en-IN') })}</button>
+              {!canBulk && <small className="hint">{t('users.pick_district')}</small>}
+            </div>
+          )}
         </div>
         {err ? <div className="empty"><div className="alert err">{err}</div></div> : (
           <div className="tblwrap">
@@ -126,7 +157,7 @@ export default function Users() {
                         <b>{u.name}</b>
                         <small className="mono">{u.mobile}</small>
                         <small>
-                          {u.status === 'suspended' && <span className="chip red">{t('users.suspend')}</span>}{' '}
+                          {u.status === 'suspended' && <span className="chip red">{t('users.switched_off')}</span>}{' '}
                           {u.default_password && <span className="chip amber">{t('users.still_default')}</span>}
                         </small>
                       </td>
@@ -170,6 +201,8 @@ export default function Users() {
       {ask && <Confirm danger={ask.kind === 'remove' || ask.kind === 'suspend'}
         text={ask.kind === 'reset' ? t('users.reset_pw_q', { name: ask.u.name }) : ask.kind === 'remove' ? t('users.remove_q', { name: ask.u.name }) : `${ask.kind === 'suspend' ? t('users.suspend') : t('users.activate')}: ${ask.u.name}?`}
         onNo={() => setAsk(null)} onYes={() => void act()} />}
+      {bulkAsk && <Confirm text={t('users.switch_on_q', { count: total.toLocaleString('en-IN') })} onNo={() => setBulkAsk(false)} onYes={() => void switchOnAll()} />}
+      {importing && <ImportSchools kind="teachers" onClose={() => setImporting(false)} onDone={() => void load()} />}
     </>
   )
 }
