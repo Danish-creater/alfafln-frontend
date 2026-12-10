@@ -5,7 +5,7 @@ import { api, ApiError, type Page } from '../../api/client'
 import type { Level, Option } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
-import { Confirm, fmt, Input, Modal, Select, TextArea, useToast } from '../../components/ui'
+import { Confirm, fmt, Input, Modal, RowMenu, Select, TextArea, useToast } from '../../components/ui'
 import { CONTENT, MASTERS, type MasterDef, type Row } from './masters'
 import ImportSchools from './ImportSchools'
 import { fmtDate, parseDate } from '../../lib/date'
@@ -175,8 +175,12 @@ function MasterList({ def, base }: { def: MasterDef; base: string }) {
                       <div className="acts">
                         {def.drill && <Link className="btn ghost small" to={`${base}/${def.drill.to}?${def.drill.param}=${r.id}`}>{t(base.endsWith('content') ? (CONTENT[def.drill.to]?.navKey ?? '') : `nav.${def.drill.to}`)} →</Link>}
                         {canWrite && <button className="btn ghost small" onClick={() => setEditing(r)}>{t('common.edit')}</button>}
-                        {canWrite && def.hasActive && Number(r.is_active) === 1 && <button className="btn danger small" onClick={() => setConfirm(r)}>{t('common.deactivate')}</button>}
-                        {canWrite && def.canDelete && <button className="btn danger small" onClick={() => setDel(r)}>{t('common.delete')}</button>}
+                        {canWrite && ((def.hasActive && Number(r.is_active) === 1) || def.canDelete) && (
+                          <RowMenu items={[
+                            ...(def.hasActive && Number(r.is_active) === 1 ? [{ label: t('common.deactivate'), onClick: () => setConfirm(r), danger: true }] : []),
+                            ...(def.canDelete ? [{ label: t('common.delete'), onClick: () => setDel(r), danger: true }] : []),
+                          ]} />
+                        )}
                       </div>
                     </td>
                   </tr>

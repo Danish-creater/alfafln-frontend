@@ -26,7 +26,7 @@ const en = {
   nav: {
     dashboard: 'Reports', masters: 'Masters', users: 'Accounts', account: 'My account', states: 'States',
     districts: 'Districts', blocks: 'Blocks', clusters: 'Clusters', schools: 'Schools', programmes: 'Programmes',
-    subjects: 'Subjects', academic_years: 'Academic years', home: 'Home',
+    subjects: 'Subjects', academic_years: 'Academic years', home: 'Home', places: 'Places', settings: 'Settings',
   },
   roles: {
     superadmin: 'Super admin', state_admin: 'State officer', district_admin: 'District officer', block_admin: 'Block officer',
@@ -124,7 +124,7 @@ const hi: Dict = {
   nav: {
     dashboard: 'रिपोर्ट', masters: 'मास्टर', users: 'खाते', account: 'मेरा खाता', states: 'राज्य',
     districts: 'ज़िले', blocks: 'ब्लॉक', clusters: 'संकुल', schools: 'विद्यालय', programmes: 'कार्यक्रम',
-    subjects: 'विषय', academic_years: 'शैक्षणिक वर्ष', home: 'होम',
+    subjects: 'विषय', academic_years: 'शैक्षणिक वर्ष', home: 'होम', places: 'स्थान', settings: 'सेटिंग्स',
   },
   roles: {
     superadmin: 'सुपर एडमिन', state_admin: 'राज्य अधिकारी', district_admin: 'ज़िला अधिकारी', block_admin: 'ब्लॉक अधिकारी',
