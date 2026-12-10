@@ -70,6 +70,13 @@ const en = {
     quiz_note: 'Open a quiz to edit its questions and options. Pass marks of the ALfA House quiz (8) and level quiz (6) are fixed in the app.',
     lines_note: 'Changing a line changes the words on screen; the recorded voice stays the same until new audio is uploaded.',
   },
+  import: {
+    button: 'Import schools (CSV)', title: 'Import the school list',
+    help: 'Choose the school list CSV (columns state, district, block, cluster, school_name, udise_code …). New states, districts, blocks, clusters and schools are added; schools already here (same UDISE) are updated, never duplicated.',
+    file: 'CSV file', found: '{{count}} schools found', start: 'Import {{count}} schools', missing: 'This file is missing columns: {{cols}}',
+    resume: 'what was sent before stays; choose the file again and import to continue (nothing is duplicated).',
+    result: 'Done: {{n}} new schools, {{u}} updated · {{s}} states, {{d}} districts, {{b}} blocks, {{c}} clusters added · {{dup}} repeated UDISE codes kept without the code · {{skip}} rows skipped.',
+  },
   reports: {
     title: 'Progress report', period: 'Last {{days}} days', schools: 'Schools', principals: 'Principals', teachers: 'Teachers',
     logged_in: 'Signed in at least once', active7: 'Active in last 7 days', students: 'Students on the app', enrolled: 'Enrolled (gr. 1–5)',
@@ -159,6 +166,13 @@ const hi: Dict = {
     description: 'यह क्या है', why: 'यह क्यों ज़रूरी है', delete_q: 'यह हटाएँ? शिक्षकों को यह फिर नहीं दिखेगा।',
     quiz_note: 'प्रश्न और विकल्प बदलने के लिए क्विज़ खोलें। ALfA घर क्विज़ (8) और स्तर क्विज़ (6) के पास अंक ऐप में तय हैं।',
     lines_note: 'पंक्ति बदलने से स्क्रीन पर शब्द बदलते हैं; रिकॉर्ड की गई आवाज़ नई ऑडियो आने तक वही रहती है।',
+  },
+  import: {
+    button: 'विद्यालय सूची आयात (CSV)', title: 'विद्यालय सूची आयात करें',
+    help: 'विद्यालय सूची की CSV फ़ाइल चुनें (कॉलम state, district, block, cluster, school_name, udise_code …)। नए राज्य, ज़िले, ब्लॉक, संकुल और विद्यालय जुड़ेंगे; पहले से मौजूद विद्यालय (वही UDISE) अपडेट होंगे, दोहराए नहीं जाएँगे।',
+    file: 'CSV फ़ाइल', found: '{{count}} विद्यालय मिले', start: '{{count}} विद्यालय आयात करें', missing: 'इस फ़ाइल में ये कॉलम नहीं हैं: {{cols}}',
+    resume: 'जो भेजा जा चुका है वह रहेगा; फ़ाइल फिर चुनकर आयात करें (कुछ दोहराया नहीं जाएगा)।',
+    result: 'पूरा: {{n}} नए विद्यालय, {{u}} अपडेट · {{s}} राज्य, {{d}} ज़िले, {{b}} ब्लॉक, {{c}} संकुल जुड़े · {{dup}} दोहराए UDISE बिना कोड के रखे · {{skip}} पंक्तियाँ छोड़ी गईं।',
   },
   reports: {
     title: 'प्रगति रिपोर्ट', period: 'पिछले {{days}} दिन', schools: 'विद्यालय', principals: 'प्रधानाध्यापक', teachers: 'शिक्षक',

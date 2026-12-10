@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { setLang } from '../i18n'
 
@@ -24,6 +25,52 @@ export function TextArea({ label, error, hint, ...rest }: FieldProps & TextareaH
       <textarea id={id} aria-invalid={!!error} rows={3} {...rest} />
       {error ? <small className="err">{error}</small> : hint ? <small className="hint">{hint}</small> : null}
     </label>
+  )
+}
+
+/** "⋯" button that opens a short list of row actions (keeps table rows tidy). */
+export function RowMenu({ items, label = '⋯' }: { items: { label: string; onClick: () => void; danger?: boolean }[]; label?: string }) {
+  // fixed position, so the list is never cut off by a scrolling table
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const open = pos !== null
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      const n = e.target as Node
+      if (ref.current?.contains(n) || list.current?.contains(n)) return
+      setPos(null)
+    }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null) }
+    const gone = () => setPos(null)
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', esc)
+    window.addEventListener('scroll', gone, true)
+    window.addEventListener('resize', gone)
+    return () => {
+      document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc)
+      window.removeEventListener('scroll', gone, true); window.removeEventListener('resize', gone)
+    }
+  }, [open])
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (open) return setPos(null)
+    const r = e.currentTarget.getBoundingClientRect()
+    const h = items.length * 44 + 12
+    const top = r.bottom + 6 + h > window.innerHeight ? Math.max(8, r.top - 6 - h) : r.bottom + 6
+    setPos({ top, left: Math.max(8, Math.min(r.right - 200, window.innerWidth - 208)) })
+  }
+  return (
+    <div className="rowmenu" ref={ref}>
+      <button type="button" className="btn ghost small icon" aria-haspopup="menu" aria-expanded={open} aria-label="More" onClick={toggle}>{label}</button>
+      {pos && createPortal(
+        <div className="rowmenu-list" role="menu" ref={list} style={{ top: pos.top, left: pos.left }}>
+          {items.map((it) => (
+            <button key={it.label} type="button" role="menuitem" className={it.danger ? 'danger' : ''} onClick={() => { setPos(null); it.onClick() }}>{it.label}</button>
+          ))}
+        </div>, document.body,
+      )}
+    </div>
   )
 }
 

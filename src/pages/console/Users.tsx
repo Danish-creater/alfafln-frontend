@@ -5,7 +5,7 @@ import { api, ApiError, type Page } from '../../api/client'
 import { ROLE_ANCHOR, type Level, type Role, type User } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
-import { Confirm, Input, Modal, Select, useToast } from '../../components/ui'
+import { Confirm, Input, Modal, RowMenu, Select, useToast } from '../../components/ui'
 import { fmtDate } from '../../lib/date'
 
 type RoleOpt = { role: Role; label: string; anchor: `${Level}_id` | null }
@@ -82,7 +82,7 @@ export default function Users() {
   }
 
   const pages = Math.max(1, Math.ceil(total / per))
-  const place = (u: User) => [u.school_name, u.cluster_name, u.block_name, u.district_name, u.state_name].filter(Boolean).slice(0, 3).join(' · ') || '—'
+  const cell = (v?: string | null) => v || <span className="dim">—</span>
 
   return (
     <>
@@ -109,38 +109,43 @@ export default function Users() {
         </div>
         {err ? <div className="empty"><div className="alert err">{err}</div></div> : (
           <div className="tblwrap">
-            <table className="tbl stack">
+            <table className="tbl stack users">
               <thead><tr>
-                <th>{t('fields.name')}</th><th>{t('auth.mobile')}</th><th>{t('fields.role')}</th><th>{t('fields.place')}</th>
+                <th>{t('fields.name')} / {t('auth.mobile')}</th><th>{t('fields.role')}</th>
+                <th>{t('levels.state')}</th><th>{t('levels.district')}</th><th>{t('levels.block')}</th><th>{t('levels.cluster')}</th><th>{t('levels.school')}</th>
                 <th>{t('fields.last_login')}</th><th className="num">{t('common.actions')}</th>
               </tr></thead>
               <tbody>
-                {loading && !rows.length && <tr><td colSpan={6} className="empty">{t('common.loading')}</td></tr>}
-                {!loading && !rows.length && <tr><td colSpan={6} className="empty">{t('common.none')}</td></tr>}
+                {loading && !rows.length && <tr><td colSpan={10} className="empty">{t('common.loading')}</td></tr>}
+                {!loading && !rows.length && <tr><td colSpan={10} className="empty">{t('common.none')}</td></tr>}
                 {rows.map((u) => {
                   const self = u.id === me?.id
                   return (
                     <tr key={u.id} style={{ opacity: loading ? 0.6 : 1 }}>
                       <td data-l={t('fields.name')}>
                         <b>{u.name}</b>
+                        <small className="mono">{u.mobile}</small>
                         <small>
                           {u.status === 'suspended' && <span className="chip red">{t('users.suspend')}</span>}{' '}
                           {u.default_password && <span className="chip amber">{t('users.still_default')}</span>}
                         </small>
                       </td>
-                      <td data-l={t('auth.mobile')} style={{ fontVariantNumeric: 'tabular-nums' }}>{u.mobile}</td>
                       <td data-l={t('fields.role')}><span className="chip green">{t(`roles.${u.role}`)}</span></td>
-                      <td data-l={t('fields.place')}>{place(u)}{u.udise_code && <small>UDISE {u.udise_code}</small>}</td>
-                      <td data-l={t('fields.last_login')}>{fmtDate(u.last_login_at, t('fields.never'))}</td>
-                      <td data-l={t('common.actions')}>
+                      <td data-l={t('levels.state')}>{cell(u.state_name)}</td>
+                      <td data-l={t('levels.district')}>{cell(u.district_name)}</td>
+                      <td data-l={t('levels.block')}>{cell(u.block_name)}</td>
+                      <td data-l={t('levels.cluster')}>{cell(u.cluster_name)}</td>
+                      <td data-l={t('levels.school')}>{cell(u.school_name)}{u.udise_code && <small>UDISE {u.udise_code}</small>}</td>
+                      <td data-l={t('fields.last_login')} className="nowrap">{fmtDate(u.last_login_at, t('fields.never'))}</td>
+                      <td data-l={t('common.actions')} className="num">
                         {!self && (
                           <div className="acts">
                             <button className="btn ghost small" onClick={() => setEditing(u)}>{t('common.edit')}</button>
-                            <button className="btn ghost small" onClick={() => setAsk({ kind: 'reset', u })}>{t('users.reset_pw')}</button>
-                            <button className="btn ghost small" onClick={() => setAsk({ kind: u.status === 'active' ? 'suspend' : 'activate', u })}>
-                              {u.status === 'active' ? t('users.suspend') : t('users.activate')}
-                            </button>
-                            <button className="btn danger small" onClick={() => setAsk({ kind: 'remove', u })}>{t('common.delete')}</button>
+                            <RowMenu items={[
+                              { label: t('users.reset_pw'), onClick: () => setAsk({ kind: 'reset', u }) },
+                              { label: u.status === 'active' ? t('users.suspend') : t('users.activate'), onClick: () => setAsk({ kind: u.status === 'active' ? 'suspend' : 'activate', u }) },
+                              { label: t('common.delete'), onClick: () => setAsk({ kind: 'remove', u }), danger: true },
+                            ]} />
                           </div>
                         )}
                       </td>

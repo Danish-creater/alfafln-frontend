@@ -66,7 +66,7 @@ export const MASTERS: Record<string, MasterDef> = {
   blocks: {
     key: 'blocks', navKey: 'nav.blocks', singularKey: 'levels.block', api: '/masters/blocks', parents: ['state', 'district'], requiredParent: 'district', hasActive: true,
     columns: [
-      { key: 'name', label: 'fields.name' }, { key: 'district_name', label: 'levels.district', render: (r) => `${r.district_name} · ${r.state_name}` },
+      { key: 'name', label: 'fields.name' }, { key: 'district_name', label: 'levels.district' }, { key: 'state_name', label: 'levels.state' },
       { key: 'clusters_count', label: 'nav.clusters', num: true }, { key: 'schools_count', label: 'nav.schools', num: true },
     ],
     fields: [{ name: 'name', label: 'fields.name', required: true }, { name: 'name_hi', label: 'fields.name_hi' }, { name: 'code', label: 'fields.code', maxLength: 20 }],
@@ -75,7 +75,7 @@ export const MASTERS: Record<string, MasterDef> = {
   clusters: {
     key: 'clusters', navKey: 'nav.clusters', singularKey: 'levels.cluster', api: '/masters/clusters', parents: ['state', 'district', 'block'], requiredParent: 'block', hasActive: true,
     columns: [
-      { key: 'name', label: 'fields.name' }, { key: 'block_name', label: 'levels.block', render: (r) => `${r.block_name} · ${r.district_name}` },
+      { key: 'name', label: 'fields.name' }, { key: 'block_name', label: 'levels.block' }, { key: 'district_name', label: 'levels.district' },
       { key: 'schools_count', label: 'nav.schools', num: true },
     ],
     fields: [{ name: 'name', label: 'fields.name', required: true }, { name: 'name_hi', label: 'fields.name_hi' }, { name: 'code', label: 'fields.code', maxLength: 20 }],
@@ -86,7 +86,7 @@ export const MASTERS: Record<string, MasterDef> = {
     columns: [
       { key: 'name', label: 'fields.name', render: (r) => String(r.name) },
       { key: 'udise_code', label: 'fields.udise_code' },
-      { key: 'block_name', label: 'fields.place', render: (r) => [r.cluster_name, r.block_name, r.district_name].filter(Boolean).join(' · ') },
+      { key: 'cluster_name', label: 'levels.cluster' }, { key: 'block_name', label: 'levels.block' }, { key: 'district_name', label: 'levels.district' },
       { key: 'students_count', label: 'fields.students_count', num: true },
       { key: 'teacher_accounts_count', label: 'roles.teacher', num: true },
     ],

@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/AuthContext'
 import HierarchyPicker, { type Chain } from '../../components/HierarchyPicker'
 import { Confirm, fmt, Input, Modal, Select, TextArea, useToast } from '../../components/ui'
 import { CONTENT, MASTERS, type MasterDef, type Row } from './masters'
+import ImportSchools from './ImportSchools'
 import { fmtDate, parseDate } from '../../lib/date'
 
 const LEVELS: Level[] = ['state', 'district', 'block', 'cluster', 'school']
@@ -33,6 +34,7 @@ function MasterList({ def, base }: { def: MasterDef; base: string }) {
   const [editing, setEditing] = useState<Row | 'new' | null>(null)
   const [confirm, setConfirm] = useState<Row | null>(null)
   const [del, setDel] = useState<Row | null>(null)
+  const [importing, setImporting] = useState(false)
   const [fopts, setFopts] = useState<Record<string, Option[]>>({})
   const canCreate = canWrite && def.canCreate !== false
   const page = Number(sp.get('page') ?? 1)
@@ -117,7 +119,10 @@ function MasterList({ def, base }: { def: MasterDef; base: string }) {
           <h1>{t(def.navKey)}</h1>
           <p>{t('common.total', { count: total })}</p>
         </div>
-        {canCreate && <button className="btn" onClick={() => setEditing('new')}>＋ {t('masters.add', { what })}</button>}
+        <div className="ph-acts">
+          {canWrite && def.key === 'schools' && <button className="btn ghost" onClick={() => setImporting(true)}>⇪ {t('import.button')}</button>}
+          {canCreate && <button className="btn" onClick={() => setEditing('new')}>＋ {t('masters.add', { what })}</button>}
+        </div>
       </div>
       {!canWrite && <div className="alert info">{t('masters.readonly')}</div>}
       {def.note && <div className="alert info">{t(def.note)}</div>}
@@ -162,11 +167,11 @@ function MasterList({ def, base }: { def: MasterDef; base: string }) {
                   <tr key={r.id} style={{ opacity: loading ? 0.6 : 1 }}>
                     {def.columns.map((c) => (
                       <td key={c.key} data-l={t(c.label)} className={c.num ? 'num' : ''}>
-                        {c.render ? c.render(r) : c.num ? fmt(r[c.key] as number) : String(r[c.key] ?? '—')}
+                        {c.render ? c.render(r) : c.num ? fmt(r[c.key] as number) : r[c.key] == null || r[c.key] === '' ? <span className="dim">—</span> : String(r[c.key])}
                       </td>
                     ))}
                     {def.hasActive && <td data-l={t('common.status')}><span className={`chip ${Number(r.is_active) ? 'green' : 'red'}`}>{Number(r.is_active) ? t('common.active') : t('common.inactive')}</span></td>}
-                    <td data-l={t('common.actions')}>
+                    <td data-l={t('common.actions')} className="num">
                       <div className="acts">
                         {def.drill && <Link className="btn ghost small" to={`${base}/${def.drill.to}?${def.drill.param}=${r.id}`}>{t(base.endsWith('content') ? (CONTENT[def.drill.to]?.navKey ?? '') : `nav.${def.drill.to}`)} →</Link>}
                         {canWrite && <button className="btn ghost small" onClick={() => setEditing(r)}>{t('common.edit')}</button>}
@@ -189,6 +194,7 @@ function MasterList({ def, base }: { def: MasterDef; base: string }) {
         </div>
       </section>
 
+      {importing && <ImportSchools onClose={() => setImporting(false)} onDone={() => void load()} />}
       {del && <Confirm danger text={t('content.delete_q')} yesLabel={t('common.delete')} onNo={() => setDel(null)} onYes={() => void remove(del)} />}
       {editing && <MasterForm def={def} row={editing === 'new' ? null : editing} defaults={{ ...filters, ...extra } as Chain}
         onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t('common.saved')); void load() }} />}
