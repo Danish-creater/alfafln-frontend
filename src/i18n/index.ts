@@ -73,7 +73,8 @@ const en = {
   import: {
     button: 'Import schools (CSV)', title: 'Import the school list',
     help: 'Choose the school list CSV (columns state, district, block, cluster, school_name, udise_code …). New states, districts, blocks, clusters and schools are added; schools already here (same UDISE) are updated, never duplicated.',
-    file: 'CSV file', found: '{{count}} schools found', start: 'Import {{count}} schools', missing: 'This file is missing columns: {{cols}}',
+    file: 'CSV file', found: '{{count}} schools found', continue: 'the last run stopped after {{done}} — it continues from there',
+    resume_btn: 'Continue: import the remaining {{count}}', keep_open: 'Keep this tab open and the computer awake until it says Done. If it stops, choose the same file again: it continues where it stopped.', start: 'Import {{count}} schools', missing: 'This file is missing columns: {{cols}}',
     resume: 'what was sent before stays; choose the file again and import to continue (nothing is duplicated).',
     result: 'Done: {{n}} new schools, {{u}} updated · {{s}} states, {{d}} districts, {{b}} blocks, {{c}} clusters added · {{dup}} repeated UDISE codes kept without the code · {{skip}} rows skipped.',
   },
@@ -170,7 +171,8 @@ const hi: Dict = {
   import: {
     button: 'विद्यालय सूची आयात (CSV)', title: 'विद्यालय सूची आयात करें',
     help: 'विद्यालय सूची की CSV फ़ाइल चुनें (कॉलम state, district, block, cluster, school_name, udise_code …)। नए राज्य, ज़िले, ब्लॉक, संकुल और विद्यालय जुड़ेंगे; पहले से मौजूद विद्यालय (वही UDISE) अपडेट होंगे, दोहराए नहीं जाएँगे।',
-    file: 'CSV फ़ाइल', found: '{{count}} विद्यालय मिले', start: '{{count}} विद्यालय आयात करें', missing: 'इस फ़ाइल में ये कॉलम नहीं हैं: {{cols}}',
+    file: 'CSV फ़ाइल', found: '{{count}} विद्यालय मिले', continue: 'पिछली बार {{done}} के बाद रुका था — वहीं से आगे चलेगा',
+    resume_btn: 'आगे बढ़ाएँ: बाकी {{count}} आयात करें', keep_open: 'पूरा होने तक यह टैब खुला रखें और कंप्यूटर चालू रखें। रुक जाए तो वही फ़ाइल फिर चुनें: जहाँ रुका था वहीं से आगे चलेगा।', start: '{{count}} विद्यालय आयात करें', missing: 'इस फ़ाइल में ये कॉलम नहीं हैं: {{cols}}',
     resume: 'जो भेजा जा चुका है वह रहेगा; फ़ाइल फिर चुनकर आयात करें (कुछ दोहराया नहीं जाएगा)।',
     result: 'पूरा: {{n}} नए विद्यालय, {{u}} अपडेट · {{s}} राज्य, {{d}} ज़िले, {{b}} ब्लॉक, {{c}} संकुल जुड़े · {{dup}} दोहराए UDISE बिना कोड के रखे · {{skip}} पंक्तियाँ छोड़ी गईं।',
   },
