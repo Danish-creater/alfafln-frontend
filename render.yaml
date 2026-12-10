@@ -1,0 +1,17 @@
+# Render Blueprint for the ALfA FLN website (docs/07-deployment.md, "Render").
+# Render → New → Blueprint → pick this repo. It asks for VITE_API_BASE_URL.
+services:
+  - type: web
+    name: alfafln-web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL   # e.g. https://alfafln-api.onrender.com/api/v1
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
